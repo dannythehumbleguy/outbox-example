@@ -2,7 +2,7 @@
   "title": "Database Diagnostics",
   "uid": "database-diagnostics",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
   "time": {
     "from": "now-30m",
@@ -16,7 +16,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "01   /   Collection & application pools",
+      "title": "01   /   Сбор метрик и подключения приложений",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -28,8 +28,8 @@
     },
     {
       "id": 2,
-      "title": "Collector status · 1 up / 0 down",
-      "description": "A gap means missing samples. Check sample age for stale files.",
+      "title": "Доступность сбора метрик · 1 — успешно, 0 — ошибка",
+      "description": "Показывает, удалось ли получить статистику. Пропуск означает отсутствие данных.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -83,8 +83,8 @@
     },
     {
       "id": 3,
-      "title": "Age of last sample",
-      "description": "Collection runs every 10 seconds. Sustained values above 30 seconds indicate stale metrics.",
+      "title": "Сколько секунд прошло с последнего замера",
+      "description": "Сборщик обновляет файл каждые 10 секунд. Если значение долго выше 30 секунд, проверьте сборщик.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -132,8 +132,8 @@
     },
     {
       "id": 4,
-      "title": "Npgsql connections by state",
-      "description": "",
+      "title": "Соединения Npgsql во всех репликах сервиса",
+      "description": "used — приложение заняло соединение. idle — соединение свободно и может быть выдано приложению.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -181,8 +181,8 @@
     },
     {
       "id": 5,
-      "title": "PgBouncer clients",
-      "description": "",
+      "title": "Клиенты PgBouncer · сколько обслуживается и сколько в очереди",
+      "description": "Клиент — одно подключение приложения. В очередь попадают клиенты, которым нужен сервер PostgreSQL, но свободного подключения пока нет. Активные включают клиентов без ожидающего запроса.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -198,13 +198,13 @@
         {
           "refId": "A",
           "expr": "lab_pgbouncer_cl_active",
-          "legendFormat": "{{host}} · active",
+          "legendFormat": "{{host}} · Активные клиенты",
           "range": true
         },
         {
           "refId": "B",
           "expr": "lab_pgbouncer_cl_waiting",
-          "legendFormat": "{{host}} · waiting",
+          "legendFormat": "{{host}} · Ждут соединения",
           "range": true
         }
       ],
@@ -237,7 +237,7 @@
     {
       "id": 6,
       "type": "row",
-      "title": "02   /   PgBouncer",
+      "title": "02   /   PgBouncer · пул соединений с PostgreSQL",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -249,8 +249,8 @@
     },
     {
       "id": 7,
-      "title": "Server connections",
-      "description": "",
+      "title": "Соединения PgBouncer с PostgreSQL по состояниям",
+      "description": "Занятое соединение закреплено за клиентом, даже когда SQL не выполняется. В режиме transaction оно освобождается после завершения транзакции.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -266,19 +266,19 @@
         {
           "refId": "A",
           "expr": "lab_pgbouncer_sv_active",
-          "legendFormat": "{{host}} · active",
+          "legendFormat": "{{host}} · Заняты клиентами",
           "range": true
         },
         {
           "refId": "B",
           "expr": "lab_pgbouncer_sv_idle",
-          "legendFormat": "{{host}} · idle",
+          "legendFormat": "{{host}} · Свободны",
           "range": true
         },
         {
           "refId": "C",
           "expr": "lab_pgbouncer_sv_used",
-          "legendFormat": "{{host}} · used",
+          "legendFormat": "{{host}} · Свободны, нужна проверка",
           "range": true
         }
       ],
@@ -310,8 +310,8 @@
     },
     {
       "id": 8,
-      "title": "Oldest client in queue",
-      "description": "",
+      "title": "Как долго ждёт первый клиент в очереди",
+      "description": "Текущее время ожидания клиента, который дольше всех ждёт соединения с PostgreSQL.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -359,8 +359,8 @@
     },
     {
       "id": 9,
-      "title": "Average wait for a server connection",
-      "description": "SHOW STATS average over the last PgBouncer statistics period.",
+      "title": "Среднее ожидание соединения с PostgreSQL",
+      "description": "Среднее по статистике PgBouncer за последний отчётный интервал. Текущее ожидание смотрите на графике первого клиента.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -408,8 +408,8 @@
     },
     {
       "id": 10,
-      "title": "Average transaction and query duration",
-      "description": "PgBouncer SHOW STATS interval averages, including only completed operations.",
+      "title": "Средняя длительность транзакции и SQL-запроса",
+      "description": "Среднее за отчётный интервал PgBouncer. Транзакция может включать несколько запросов и паузы между ними.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -425,13 +425,13 @@
         {
           "refId": "A",
           "expr": "lab_pgbouncer_avg_xact_time_seconds",
-          "legendFormat": "{{host}} · transaction",
+          "legendFormat": "{{host}} · Транзакция",
           "range": true
         },
         {
           "refId": "B",
           "expr": "lab_pgbouncer_avg_query_time_seconds",
-          "legendFormat": "{{host}} · query",
+          "legendFormat": "{{host}} · SQL-запрос",
           "range": true
         }
       ],
@@ -464,7 +464,7 @@
     {
       "id": 11,
       "type": "row",
-      "title": "03   /   PostgreSQL",
+      "title": "03   /   PostgreSQL · запросы, транзакции и очистка",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -476,8 +476,8 @@
     },
     {
       "id": 12,
-      "title": "Active queries & idle transactions",
-      "description": "",
+      "title": "Сеансы PostgreSQL в момент замера · выполняют SQL или ждут в транзакции",
+      "description": "Снимок каждые 10 секунд. Первая линия включает выполняющиеся запросы, в том числе ожидающие блокировки. Вторая показывает открытые транзакции без текущего запроса. Короткие пики между замерами могут быть пропущены.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -493,13 +493,13 @@
         {
           "refId": "A",
           "expr": "lab_postgres_active",
-          "legendFormat": "{{host}} · active",
+          "legendFormat": "{{host}} · Выполняют SQL",
           "range": true
         },
         {
           "refId": "B",
           "expr": "lab_postgres_idle_in_transaction",
-          "legendFormat": "{{host}} · idle in transaction",
+          "legendFormat": "{{host}} · Ждут команду в открытой транзакции",
           "range": true
         }
       ],
@@ -531,8 +531,8 @@
     },
     {
       "id": 13,
-      "title": "Sessions waiting for locks",
-      "description": "",
+      "title": "Сколько сеансов ждут снятия блокировки",
+      "description": "В момент замера сеанс ожидает блокировку PostgreSQL типа Lock. Ожидание соединения в PgBouncer сюда не входит.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -580,8 +580,8 @@
     },
     {
       "id": 14,
-      "title": "Longest running query",
-      "description": "",
+      "title": "Как долго выполняется самый долгий текущий SQL-запрос",
+      "description": "Время с начала запроса, который ещё выполняется, включая ожидание блокировок.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -629,8 +629,8 @@
     },
     {
       "id": 15,
-      "title": "Oldest open transaction",
-      "description": "",
+      "title": "Как долго открыта самая старая транзакция",
+      "description": "Время с начала транзакции, включая паузы между командами до COMMIT или ROLLBACK.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -678,8 +678,8 @@
     },
     {
       "id": 16,
-      "title": "Deadlocks · last 5 min",
-      "description": "",
+      "title": "Взаимные блокировки за последние 5 минут",
+      "description": "Оценка числа обнаруженных PostgreSQL дедлоков за скользящие 5 минут. Возможны дробные значения.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -727,8 +727,8 @@
     },
     {
       "id": 17,
-      "title": "Estimated dead tuples · all user tables",
-      "description": "",
+      "title": "Старые версии строк после обновлений и удалений",
+      "description": "Оценка количества мёртвых версий строк во всех пользовательских таблицах базы. VACUUM освобождает место для повторного использования.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -776,8 +776,8 @@
     },
     {
       "id": 18,
-      "title": "Active autovacuum workers",
-      "description": "",
+      "title": "Сколько процессов автоочистки работает сейчас",
+      "description": "Число процессов autovacuum в базе в момент замера. Короткая очистка может пройти между замерами.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -825,8 +825,8 @@
     },
     {
       "id": 19,
-      "title": "Autovacuum runs · last 5 min",
-      "description": "",
+      "title": "Сколько раз autovacuum очистил таблицы за последние 5 минут",
+      "description": "Сумма по пользовательским таблицам за скользящие 5 минут. Prometheus оценивает прирост счётчика, поэтому возможны дробные значения.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",

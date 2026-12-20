@@ -594,6 +594,174 @@
       }
     },
     {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Занятые рабочие потоки .NET",
+      "description": "Включает заблокированные потоки. Число занятых на момент опроса, включая обработку /metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "app_threadpool_busy_workers{job=~\"orders-api|payment-api\"}",
+          "legendFormat": "{{job}} / {{instance}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.+ / )([a-f0-9]{8})[a-f0-9]{24}[.].*(:[0-9]+)$",
+            "renamePattern": "$1$2$3"
+          }
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Задачи в очереди ThreadPool",
+      "description": "Число задач, ожидающих выполнения. Устойчивый рост очереди при низкой загрузке CPU может указывать на нехватку потоков.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 30,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "app_threadpool_pending_items{job=~\"orders-api|payment-api\"}",
+          "legendFormat": "{{job}} / {{instance}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.+ / )([a-f0-9]{8})[a-f0-9]{24}[.].*(:[0-9]+)$",
+            "renamePattern": "$1$2$3"
+          }
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Все потоки процесса",
+      "description": "Включает свободные и служебные потоки процесса. Не все они относятся к ThreadPool.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 30,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_num_threads{job=~\"orders-api|payment-api\"}",
+          "legendFormat": "{{job}} / {{instance}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.+ / )([a-f0-9]{8})[a-f0-9]{24}[.].*(:[0-9]+)$",
+            "renamePattern": "$1$2$3"
+          }
+        }
+      ]
+    },
+    {
       "id": 16,
       "type": "row",
       "title": "Observability",
@@ -601,7 +769,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 40
       },
       "collapsed": false,
       "panels": []
@@ -619,7 +787,7 @@
         "h": 9,
         "w": 6,
         "x": 0,
-        "y": 31
+        "y": 41
       },
       "targets": [
         {
@@ -663,7 +831,7 @@
         "h": 9,
         "w": 6,
         "x": 6,
-        "y": 31
+        "y": 41
       },
       "targets": [
         {
@@ -707,7 +875,7 @@
         "h": 9,
         "w": 6,
         "x": 12,
-        "y": 31
+        "y": 41
       },
       "targets": [
         {
@@ -751,7 +919,7 @@
         "h": 9,
         "w": 6,
         "x": 18,
-        "y": 31
+        "y": 41
       },
       "targets": [
         {

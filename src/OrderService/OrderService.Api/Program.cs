@@ -82,6 +82,15 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.MapControllers();
+var busyWorkers = Metrics.CreateGauge("app_threadpool_busy_workers", "Busy .NET worker threads, including blocked workers.");
+var queuedWork = Metrics.CreateGauge("app_threadpool_pending_items", "Work items waiting in the .NET thread pool.");
+Metrics.DefaultRegistry.AddBeforeCollectCallback(() =>
+{
+    ThreadPool.GetMaxThreads(out var max, out _);
+    ThreadPool.GetAvailableThreads(out var available, out _);
+    busyWorkers.Set(max - available);
+    queuedWork.Set(ThreadPool.PendingWorkItemCount);
+});
 app.MapMetrics();
 
 app.Run();

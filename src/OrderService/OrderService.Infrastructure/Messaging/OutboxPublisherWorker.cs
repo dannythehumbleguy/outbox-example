@@ -35,10 +35,10 @@ public class OutboxPublisherWorker(
         using var logScope = logger.BeginScope(new Dictionary<string, object?> { ["OutboxRunId"] = runId });
 
         List<OutboxMessage> messages;
-        using (var connection = connectionFactory.CreateConnection())
+        await using (var connection = connectionFactory.CreateConnection())
         {
-            connection.Open();
-            using var transaction = connection.BeginTransaction();
+            await connection.OpenAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
 
             messages = (await connection.QueryAsync<OutboxMessage>(
                 $"""
@@ -73,7 +73,7 @@ public class OutboxPublisherWorker(
                 new { Ids = messages.Select(m => m.Id).ToArray(), Now = DateTimeOffset.UtcNow },
                 transaction: transaction);
 
-            transaction.Commit();
+            await transaction.CommitAsync();
         }
 
         using var scope = scopeFactory.CreateScope();
@@ -133,7 +133,7 @@ public class OutboxPublisherWorker(
 
         try
         {
-            using var updateConnection = connectionFactory.CreateConnection();
+            await using var updateConnection = connectionFactory.CreateConnection();
 
             if (processedMessages.Count > 0)
             {
