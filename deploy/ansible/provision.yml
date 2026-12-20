@@ -43,6 +43,10 @@
             - { name: tempo, uid: '10001' }
             - { name: prometheus, uid: '65534' }
             - { name: grafana, uid: '472' }
+    - name: Configure database metrics
+      ansible.builtin.import_tasks: tasks/database-metrics.yml
+      when: inventory_hostname in groups['databases']
+      tags: database_metrics
     - name: Copy Tempo configuration
       ansible.builtin.copy:
         src: ../../devops/tempo/tempo.yaml

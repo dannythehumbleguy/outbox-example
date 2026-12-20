@@ -231,7 +231,7 @@ resource "aws_ecs_task_definition" "node_exporter" {
     essential    = true
     memory       = 64
     cpu          = 32
-    command      = ["--path.rootfs=/host"]
+    command      = ["--path.rootfs=/host", "--collector.textfile.directory=/host/opt/outbox/metrics"]
     portMappings = [{ containerPort = 9100, hostPort = 9100, protocol = "tcp" }]
     mountPoints  = [{ sourceVolume = "root", containerPath = "/host", readOnly = true }]
     logConfiguration = {

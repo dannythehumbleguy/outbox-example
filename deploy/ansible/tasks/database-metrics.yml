@@ -1,0 +1,39 @@
+- name: Create node-exporter metrics directory
+  ansible.builtin.file:
+    path: /opt/outbox/metrics
+    state: directory
+    mode: '0755'
+
+- name: Install database collector
+  ansible.builtin.copy:
+    src: database_metrics.py
+    dest: /opt/outbox/database_metrics.py
+    mode: '0644'
+
+- name: Install database collection units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/outbox-metrics.{{ item.key }}"
+    mode: '0644'
+    content: "{{ item.value }}"
+  loop: "{{ units | dict2items }}"
+  vars:
+    units:
+      service: |
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/bin/python3 /opt/outbox/database_metrics.py {{ inventory_hostname | replace('-db', '') }}
+        TimeoutStartSec=9
+      timer: |
+        [Timer]
+        OnBootSec=10
+        OnUnitActiveSec=10
+        AccuracySec=1s
+        [Install]
+        WantedBy=timers.target
+
+- name: Enable database collection
+  ansible.builtin.systemd_service:
+    name: outbox-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: true

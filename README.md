@@ -15,7 +15,7 @@ make load-test
 Override local replica counts on the command line:
 
 ```bash
-make up ORDERS_REPLICAS=4 PAYMENT_REPLICAS=4
+make up ORDERS_REPLICAS=4 PAYMENT_REPLICAS=5
 ```
 
 ## AWS deployment

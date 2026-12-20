@@ -9,12 +9,57 @@
   "tags": ["performance", "api"],
   "panels": [
     {
+      "id": 8,
+      "title": "Replica Health · OrderService & PaymentService",
+      "type": "state-timeline",
+      "description": "Prometheus checks /metrics on each replica every 15s. UP = successful scrape, DOWN = failed scrape. Gaps mean no samples, e.g. after ECS replaces a task. Does not check database or Kafka readiness.",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=~\"orders-api|payment-api\"}",
+          "legendFormat": "{{job}} / {{instance}}",
+          "range": true,
+          "interval": "15s"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": { "regex": "^(.+ / )([a-f0-9]{8})[a-f0-9]{24}[.].*(:[0-9]+)$", "renamePattern": "$1$2$3" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "fillOpacity": 85, "lineWidth": 0, "spanNulls": false },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "DOWN", "color": "red" },
+                "1": { "text": "UP", "color": "green" }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "rowHeight": 0.8,
+        "legend": { "showLegend": false },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
       "id": 1,
       "title": "Avg Request Duration by Endpoint (ms)",
       "type": "timeseries",
       "interval": "20s",
       "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
@@ -51,7 +96,7 @@
       "title": "Outbox → Kafka Publish Latency (seconds)",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 10 },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 20 },
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
@@ -87,7 +132,7 @@
       "title": "Outbox → Consumer Handled Latency (seconds)",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 10 },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 20 },
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
@@ -124,7 +169,7 @@
       "description": "Requests reaching the order creation controller, summed across all OrderService replicas.",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 30 },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 40 },
       "targets": [
         {
           "expr": "sum(rate(order_create_requests_total[$__rate_interval]))",
@@ -143,7 +188,7 @@
       "description": "Time from the incoming HTTP request to successful processing in PaymentService, including outbox and Kafka. Requires synchronized host clocks.",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 30 },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 40 },
       "targets": [
         { "expr": "sum(rate(order_processing_latency_seconds_sum[$__rate_interval])) / sum(rate(order_processing_latency_seconds_count[$__rate_interval]))", "legendFormat": "average", "refId": "A" },
         { "expr": "histogram_quantile(0.95, sum by (le) (rate(order_processing_latency_seconds_bucket[$__rate_interval])))", "legendFormat": "p95", "refId": "B" }
@@ -156,7 +201,7 @@
       "description": "Npgsql connections from application instances to PgBouncer, grouped by service and pool state. The limit is summed across the running instances.",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 40 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 50 },
       "targets": [
         {
           "expr": "sum by (job, db_client_connection_state) (npgsql_db_client_connection_count{job=~\"orders-api|payment-api\"})",
@@ -184,7 +229,7 @@
       "description": "Approximate offset lag for the payment-service consumer group on order-events. Data appears after offsets are committed.",
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 20 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 30 },
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
