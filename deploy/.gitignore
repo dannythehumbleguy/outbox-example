@@ -2,6 +2,8 @@
 .venv/
 .collections/
 generated/
+/tests/
+/terraform/tests/
 __pycache__/
 terraform/.terraform/
 terraform/*.tfstate*

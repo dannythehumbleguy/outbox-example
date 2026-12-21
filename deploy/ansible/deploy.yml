@@ -4,6 +4,19 @@
   gather_facts: false
   vars:
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    # 8 replicas plus one migration and node-exporter fit on a 2048-unit host.
+    application_cpu: 224
+    worker_settings:
+      orders:
+        - name: Outbox__PublisherWorkers
+          value: "{{ lookup('env', 'OUTBOX_PUBLISHER_WORKERS') | default('10', true) }}"
+        - name: Outbox__BatchSize
+          value: "{{ lookup('env', 'OUTBOX_BATCH_SIZE') | default('100', true) }}"
+      payment:
+        - name: Kafka__ConsumersCount
+          value: "{{ lookup('env', 'KAFKA_CONSUMERS_COUNT') | default('1', true) }}"
+        - name: Kafka__WorkersCount
+          value: "{{ lookup('env', 'KAFKA_WORKERS_COUNT') | default('3', true) }}"
     database_passwords:
       orders: "{{ lookup('ansible.builtin.env', 'ORDERS_DB_PASSWORD') }}"
       payment: "{{ lookup('ansible.builtin.env', 'PAYMENT_DB_PASSWORD') }}"
@@ -22,6 +35,10 @@
       no_log: true
     - name: Validate replica counts
       ansible.builtin.import_tasks: tasks/replicas.yml
+    - name: Validate worker counts and batch size
+      ansible.builtin.assert:
+        that: item.value is match('^[1-9][0-9]*$')
+      loop: "{{ worker_settings.orders + worker_settings.payment }}"
     - name: Check both images exist before deploying
       ansible.builtin.command:
         argv:
@@ -52,30 +69,42 @@
         network_mode: "{{ item.value.networkMode }}"
         launch_type: EC2
         execution_role_arn: "{{ item.value.executionRoleArn }}"
-        cpu: "{{ item.value.cpu }}"
+        cpu: "{{ application_cpu }}"
         memory: "{{ item.value.memory }}"
         runtime_platform: "{{ item.value.runtimePlatform }}"
         placement_constraints: "{{ item.value.placementConstraints }}"
-        containers: "{{ [item.value.containerDefinitions[0] | combine({'image': item.value.containerDefinitions[0].image | regex_replace(':unreleased$', ':' ~ image_tag)})] }}"
+        containers: "{{ [container | combine(overrides)] }}"
         # Keep a distinct task revision for each deployment, including redeploys of an existing image.
         force_create: true
+      vars:
+        container: "{{ item.value.containerDefinitions[0] }}"
+        overrides:
+          cpu: "{{ application_cpu }}"
+          image: "{{ container.image | regex_replace(':unreleased$', ':' ~ image_tag) }}"
+          environment: "{{ container.environment + worker_settings[item.key] }}"
       loop: "{{ task_definitions | dict2items }}"
       loop_control:
         label: "{{ item.key }}"
       register: release
-    - name: Run all migrations before updating services
-      ansible.builtin.include_tasks: tasks/migrate.yml
+    - name: Create one local Ansible host per service
+      ansible.builtin.add_host:
+        name: "release_{{ item.item.key }}"
+        groups: release_services
+        service_name: "{{ item.item.key }}"
+        service_definition: "{{ item.taskdefinition.taskDefinitionArn }}"
+        service_replicas: "{{ replicas[item.item.key] }}"
       loop: "{{ release.results }}"
       loop_control:
-        loop_var: application
-        label: "{{ application.item.key }}"
-    - name: Update application services
-      ansible.builtin.include_tasks: tasks/service.yml
-      loop: "{{ release.results }}"
-      loop_control:
-        loop_var: application
-        label: "{{ application.item.key }}"
-      vars:
-        service_name: "{{ application.item.key }}"
-        service_definition: "{{ application.taskdefinition.taskDefinitionArn }}"
-        service_replicas: "{{ replicas[service_name] }}"
+        label: "{{ item.item.key }}"
+
+- name: Migrate both databases before rolling out either service
+  hosts: release_services
+  connection: local
+  gather_facts: false
+  strategy: linear
+  any_errors_fatal: true
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  tasks:
+    - ansible.builtin.import_tasks: tasks/migrate.yml
+    - ansible.builtin.import_tasks: tasks/service.yml

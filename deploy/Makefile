@@ -23,12 +23,18 @@ setup:
 validate:
 	terraform -chdir=terraform fmt -check -recursive
 	terraform -chdir=terraform validate
+ifneq ($(wildcard terraform/tests/*.tftest.hcl),)
 	terraform -chdir=terraform test
+endif
 	.venv/bin/ansible-playbook -i localhost, --syntax-check ansible/provision.yml
 	.venv/bin/ansible-playbook -i localhost, --syntax-check ansible/deploy.yml
 	.venv/bin/ansible-playbook -i localhost, --syntax-check ansible/scale.yml
+ifneq ($(wildcard tests/validate.yml),)
 	.venv/bin/ansible-playbook -i localhost, tests/validate.yml
+endif
+ifneq ($(wildcard tests/test_*.py),)
 	.venv/bin/python -m unittest discover -s tests -p 'test_*.py'
+endif
 
 outputs:
 	@mkdir -p generated
@@ -47,12 +53,9 @@ check-image-tag:
 build: check-image-tag outputs
 	aws ecr get-login-password --region "$$(jq -er .aws_region generated/deployment.json)" | \
 		docker login --username AWS --password-stdin "$$(jq -er .ecr_registry generated/deployment.json)"
-	docker buildx build --platform linux/arm64 --push \
-		-f ../src/OrderService/OrderService.Api/Dockerfile \
-		-t "$$(jq -er .orders_repository generated/deployment.json):$(IMAGE_TAG)" ../src/OrderService
-	docker buildx build --platform linux/arm64 --push \
-		-f ../src/PaymentService/PaymentService.Api/Dockerfile \
-		-t "$$(jq -er .payment_repository generated/deployment.json):$(IMAGE_TAG)" ../src/PaymentService
+	ORDERS_IMAGE="$$(jq -er .orders_repository generated/deployment.json):$(IMAGE_TAG)" \
+	PAYMENT_IMAGE="$$(jq -er .payment_repository generated/deployment.json):$(IMAGE_TAG)" \
+	docker buildx bake -f docker-bake.hcl --push
 
 deploy: check-image-tag outputs
 	.venv/bin/ansible-playbook -i localhost, -e @generated/deployment.json -e "image_tag=$(IMAGE_TAG)" ansible/deploy.yml

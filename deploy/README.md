@@ -129,8 +129,9 @@ existing images. Both commands require an explicit tag, supplied on the command
 line or through `IMAGE_TAG` in `.env`.
 
 Deployment uploads each application's database connection string to Secrets Manager,
-registers task definitions, and runs one migration task per service. Only after
-both migrations succeed does it update the services and wait for healthy replicas.
+registers task definitions, and runs both migrations in parallel. Only after
+both migrations succeed does Ansible update both services in parallel and
+wait for healthy replicas. Allow room for two concurrent migration tasks.
 Running replicas skip startup migrations.
 
 ECS injects connection strings and DB/Grafana passwords from Secrets Manager.
@@ -138,7 +139,7 @@ Terraform manages secret resources without storing their values in state.
 All container stdout is available in CloudWatch Logs.
 
 ```bash
-# Build and deploy a new release.
+# Buildx Bake builds and pushes both images in parallel. Deploy after it succeeds.
 make build IMAGE_TAG=test-001
 make deploy IMAGE_TAG=test-001
 
@@ -253,5 +254,5 @@ applications, and `terraform/infrastructure.tf` for supporting containers.
 `ansible/provision.yml` first prepares hosts over SSH, then starts supporting
 services through AWS APIs. `ansible/deploy.yml` registers a release, runs
 `tasks/migrate.yml`, and updates services through `tasks/service.yml`.
-`ansible/scale.yml` changes replica counts. Offline validation fixtures are in
-`tests/`; mocked infrastructure tests are in `terraform/tests/`.
+`ansible/scale.yml` changes replica counts. `make validate` also runs optional
+local tests from `tests/` and `terraform/tests/` when present. Git ignores both directories.

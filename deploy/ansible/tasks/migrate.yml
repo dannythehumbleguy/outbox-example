@@ -1,4 +1,4 @@
-- name: "Start {{ application.item.key }} migration"
+- name: "Start {{ service_name }} migration"
   ansible.builtin.command:
     argv:
       - aws
@@ -9,7 +9,7 @@
       - --cluster
       - "{{ ecs_cluster }}"
       - --task-definition
-      - "{{ application.taskdefinition.taskDefinitionArn }}"
+      - "{{ service_definition }}"
       - --launch-type
       - EC2
       - --count
@@ -24,7 +24,7 @@
   vars:
     migration_overrides:
       containerOverrides:
-        - name: "{{ application.item.key }}"
+        - name: "{{ service_name }}"
           environment:
             - { name: Database__MigrateOnly, value: 'true' }
   register: migration_started
@@ -36,7 +36,7 @@
     that:
       - migration.failures | default([]) | length == 0
       - migration.tasks | length == 1
-    fail_msg: "Cannot schedule {{ application.item.key }} migration. Check ECS capacity and service events."
+    fail_msg: "Cannot schedule {{ service_name }} migration. Check ECS capacity and service events."
 - name: Wait for migration completion
   block:
     - name: Wait for the migration task to stop
@@ -65,5 +65,5 @@
     fail_msg: "{{ migration_name }} migration failed. Check the ECS task and its CloudWatch logs."
   vars:
     migration_tasks: "{{ (migration_result.stdout | from_json).tasks }}"
-    migration_name: "{{ application.item.key }}"
+    migration_name: "{{ service_name }}"
     migration_containers: "{{ (migration_tasks | first | default({})).containers | default([]) | selectattr('name', 'equalto', migration_name) | list }}"
