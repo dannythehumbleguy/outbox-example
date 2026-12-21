@@ -1,7 +1,7 @@
 aws_region                  = "eu-central-1"
 project_name                = "outbox-loadtest"
 application_host_count      = 2
-application_instance_type   = "t4g.medium"
+application_instance_type   = "t4g.large"
 database_instance_type      = "t4g.large"
 kafka_instance_type         = "t4g.large"
 observability_instance_type = "t4g.large"

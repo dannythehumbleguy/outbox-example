@@ -15,7 +15,7 @@ no custom shell or Python deployment scripts.
 
 | Hosts | Default size | Workload |
 | --- | --- | --- |
-| 2 application hosts | t4g.medium | ECS runs OrderService and PaymentService replicas on both |
+| 2 application hosts | t4g.large | ECS runs OrderService and PaymentService replicas on both |
 | 1 OrderService database host | t4g.large | Dedicated PostgreSQL 17 and PgBouncer; database `orders` |
 | 1 PaymentService database host | t4g.large | Dedicated PostgreSQL 17 and PgBouncer; database `payment` |
 | 1 Kafka host | t4g.large | ECS Kafka task: one KRaft broker/controller, five partitions |
