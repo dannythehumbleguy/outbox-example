@@ -1,8 +1,8 @@
 - name: Read replica counts
   ansible.builtin.set_fact:
     replicas:
-      orders: "{{ lookup('ansible.builtin.env', 'ORDERS_REPLICAS', default='5') }}"
-      payment: "{{ lookup('ansible.builtin.env', 'PAYMENT_REPLICAS', default='5') }}"
+      orders: "{{ lookup('ansible.builtin.env', 'ORDERS_REPLICAS', default='8') }}"
+      payment: "{{ lookup('ansible.builtin.env', 'PAYMENT_REPLICAS', default='8') }}"
 - name: Require non-negative integer replica counts
   ansible.builtin.assert:
     that: item.value is match('^[0-9]+$')

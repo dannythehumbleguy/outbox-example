@@ -19,8 +19,13 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         string connectionString,
-        string kafkaBrokers)
+        string kafkaBrokers,
+        int consumersCount,
+        int workersCount)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(consumersCount, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(workersCount, 1);
+
         SqlMapper.AddTypeHandler(new PaymentStatusTypeHandler());
 
         services.AddSingleton<IDbConnectionFactory>(new NpgsqlConnectionFactory(connectionString));
@@ -37,21 +42,27 @@ public static class DependencyInjection
                 .ScanIn(typeof(DependencyInjection).Assembly).For.Migrations())
             .AddLogging(lb => lb.AddFluentMigratorConsole());
 
-        services.AddKafka(kafka => kafka
-            .AddCluster(cluster => cluster
-                .WithBrokers(kafkaBrokers.Split(','))
-                .AddConsumer(consumer => consumer
+        services.AddKafka(kafka => kafka.AddCluster(cluster =>
+        {
+            cluster.WithBrokers(kafkaBrokers.Split(','));
+            for (var i = 0; i < consumersCount; i++)
+            {
+                var name = $"payment-{i + 1}";
+                cluster.AddConsumer(consumer => consumer
+                    .WithName(name)
                     .Topic(KafkaTopics.OrderEvents)
                     .WithGroupId(KafkaConsumerGroups.PaymentService)
                     .WithManualMessageCompletion()
                     .WithBufferSize(100)
-                    .WithWorkersCount(3)
+                    .WithWorkersCount(workersCount)
                     .AddMiddlewares(middlewares => middlewares
                         .Add<TracingConsumerMiddleware>()
                         .AddDeserializer<JsonCoreDeserializer, CustomMessageTypeResolver>()
                         .Add<OrderProcessingMetricsMiddleware>()
                         .AddTypedHandlers(handlers => handlers
-                            .AddHandler<OrderCreatedHandler>())))));
+                            .AddHandler<OrderCreatedHandler>())));
+            }
+        }));
 
         return services;
     }

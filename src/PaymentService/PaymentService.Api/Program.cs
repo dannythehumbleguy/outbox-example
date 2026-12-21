@@ -1,4 +1,5 @@
 using KafkaFlow;
+using KafkaFlow.Consumers;
 using OpenTelemetry.Resources;
 using Prometheus;
 using OpenTelemetry.Trace;
@@ -48,7 +49,9 @@ builder.Services.AddOpenTelemetry()
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddInfrastructure(connectionString, kafkaBrokers);
+builder.Services.AddInfrastructure(connectionString, kafkaBrokers,
+    builder.Configuration.GetValue("Kafka:ConsumersCount", 1),
+    builder.Configuration.GetValue("Kafka:WorkersCount", 3));
 
 var app = builder.Build();
 
@@ -72,10 +75,13 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.MapControllers();
+var runningConsumers = Metrics.CreateGauge("kafka_consumers_running", "Running KafkaFlow consumers, including partially running consumers.");
 var busyWorkers = Metrics.CreateGauge("app_threadpool_busy_workers", "Busy .NET worker threads, including blocked workers.");
 var queuedWork = Metrics.CreateGauge("app_threadpool_pending_items", "Work items waiting in the .NET thread pool.");
 Metrics.DefaultRegistry.AddBeforeCollectCallback(() =>
 {
+    runningConsumers.Set(kafkaBus.Consumers.All.Count(c =>
+        c.Status is ConsumerStatus.Running or ConsumerStatus.PartiallyRunning));
     ThreadPool.GetMaxThreads(out var max, out _);
     ThreadPool.GetAvailableThreads(out var available, out _);
     busyWorkers.Set(max - available);

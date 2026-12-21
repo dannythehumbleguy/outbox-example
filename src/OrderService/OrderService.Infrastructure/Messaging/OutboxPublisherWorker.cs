@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using OrderService.Application.Interfaces;
 using OrderService.Domain.Entities;
 using OrderService.Infrastructure.Data;
+using Prometheus;
 
 namespace OrderService.Infrastructure.Messaging;
 
@@ -21,6 +22,7 @@ public class OutboxPublisherWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using var running = metrics.RunningPublishers.TrackInProgress();
         while (!stoppingToken.IsCancellationRequested)
         {
             var messagesCount = await ProcessOutboxMessagesAsync();

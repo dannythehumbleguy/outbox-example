@@ -115,6 +115,13 @@ services, and restarts observability when Ansible changes its configuration file
 
 ## Deploying and scaling
 
+Per replica, OrderService runs `OUTBOX_PUBLISHER_WORKERS` jobs with batches of up to
+`OUTBOX_BATCH_SIZE` events. PaymentService starts `KAFKA_CONSUMERS_COUNT` consumers
+in the same group, each with `KAFKA_WORKERS_COUNT` workers. Edit these in `.env`
+and redeploy the same image tag to change them. Scaling alone keeps the old settings.
+Each deployed application task uses 224 CPU units so eight tasks and one
+temporary migration fit alongside node-exporter on each two-vCPU host.
+
 Run commands from `deploy/`, or use `make -C deploy` from the repository root.
 `make build IMAGE_TAG=test-001` builds both images locally for `linux/arm64`
 and pushes that tag to ECR. `make deploy IMAGE_TAG=test-001` deploys those

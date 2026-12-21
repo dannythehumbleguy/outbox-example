@@ -10,7 +10,7 @@ if (!Number.isInteger(targetRps) || targetRps <= 0) {
 }
 
 const startRate = Math.min(100, targetRps);
-const stepDuration = '2m';
+const stepDuration = '30s';
 const stages = [{ duration: stepDuration, target: startRate }];
 for (let rate = 100; rate < targetRps; rate += 100) {
     const target = Math.min(rate + 100, targetRps);

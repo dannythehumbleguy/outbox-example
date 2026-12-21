@@ -251,6 +251,40 @@
         "tooltip": { "mode": "multi", "sort": "none" },
         "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["min", "mean", "max", "last"] }
       }
+    },
+    {
+      "id": 9,
+      "title": "Запущенные джобы публикации Outbox",
+      "description": "Считаются работающие OutboxPublisherWorker, включая ожидающих сообщения. Это не число клиентов Kafka. Сумма по доступным для опроса репликам.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 60 },
+      "targets": [
+        { "refId": "A", "expr": "sum(outbox_publishers_running{job=\"orders-api\"})", "legendFormat": "Всего" },
+        { "refId": "B", "expr": "outbox_publishers_running{job=\"orders-api\"}", "legendFormat": "{{instance}}" }
+      ],
+      "fieldConfig": { "defaults": { "min": 0, "decimals": 0, "custom": { "spanNulls": false } }, "overrides": [] },
+      "options": {
+        "tooltip": { "mode": "multi" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "max"] }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Запущенные консьюмеры KafkaFlow",
+      "description": "Консьюмеры в состоянии Running или PartiallyRunning. Число воркеров и назначенных партиций сюда не входит. Сумма по доступным для опроса репликам.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 60 },
+      "targets": [
+        { "refId": "A", "expr": "sum(kafka_consumers_running{job=\"payment-api\"})", "legendFormat": "Всего" },
+        { "refId": "B", "expr": "kafka_consumers_running{job=\"payment-api\"}", "legendFormat": "{{instance}}" }
+      ],
+      "fieldConfig": { "defaults": { "min": 0, "decimals": 0, "custom": { "spanNulls": false } }, "overrides": [] },
+      "options": {
+        "tooltip": { "mode": "multi" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "max"] }
+      }
     }
   ],
   "templating": {
